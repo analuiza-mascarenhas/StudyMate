@@ -1,6 +1,6 @@
 # StudyMate AI — MVP Web (HTML, CSS e JavaScript)
 
-**Integrantes da dupla:** _(escrever aqui o nome completo do integrante 1)_ e _(escrever aqui o nome completo do integrante 2)_
+**Integrantes da dupla:** Ana Luiza Santos Mascarenhas e Nicolle Fernanda Martins
 
 Assistente de estudos que transforma o material do próprio aluno (texto, PDF, foto de caderno e aula gravada) em resumos, flashcards, quizzes e respostas de um tutor, sempre com aviso de IA, controle do aluno e fontes.
 
