@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <!-- seta a formatacao -->
+    <meta charset="UTF-8">
+    <!--ajusta a tela para o celular-->
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- segurança: a página só pode enviar dados para a API do Gemini (a chave nunca vai para outro lugar) -->
+    <meta http-equiv="Content-Security-Policy" content="connect-src https://generativelanguage.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none';">
+    <title>StudyMate AI</title>
+    <!--fontes do Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+    <!--linka o arquivo css -->
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- ===================== TELA DE LOGIN / CADASTRO ===================== -->
+    <div id="telaLogin" class="login oculto">
+        <div class="aviso-ia" role="note">
+            <strong>Conteúdo gerado por IA.</strong> Os resultados podem conter imprecisões: confira sempre no seu material.
+        </div>
+        <div class="logo escuro"><span class="ponto"></span>StudyMate</div>
+        <p class="sub">Transforme seus materiais em estudo personalizado.</p>
+
+        <div class="card">
+            <h2 id="tituloLogin">Entrar</h2>
+            <div id="mensagemLogin" class="oculto" role="alert"></div>
+
+            <!-- o nome e o perfil só aparecem na tela de criar conta -->
+            <div id="boxNome" class="oculto">
+                <label for="nome">Nome</label>
+                <input id="nome" type="text">
+            </div>
+
+            <label for="email">E-mail</label>
+            <input id="email" type="email">
+
+            <label for="senha">Senha</label>
+            <input id="senha" type="password">
+
+            <div id="boxPerfil" class="oculto">
+                <label for="perfil">Perfil</label>
+                <select id="perfil">
+                    <option value="aluno">Aluno</option>
+                    <option value="professor">Professor</option>
+                </select>
+            </div>
+
+            <p id="statusLogin" class="vazio oculto">Aguarde...</p>
+
+            <div class="linha">
+                <button id="botaoLogin" class="btn">Entrar</button>
+                <button id="botaoTrocarModo" class="btn link">Criar conta</button>
+            </div>
+            <p class="vazio" style="margin-top:12px">Conta de demonstração: os dados ficam só neste navegador (localStorage). Não use uma senha real.</p>
+        </div>
+    </div>
+
+    <!-- ===================== SISTEMA (depois do login) ===================== -->
+    <div id="telaApp" class="layout oculto">
+
+        <!-- menu lateral. data-aba diz qual seção abre -->
+        <nav>
+            <div class="logo"><span class="ponto"></span>StudyMate</div>
+
+            <div class="menu">
+                <button data-aba="inicio"><span class="ico" data-icone="inicio"></span>Início</button>
+                <button data-aba="materiais"><span class="ico" data-icone="materiais"></span>Materiais</button>
+                <button data-aba="estudo"><span class="ico" data-icone="estudo"></span>Meu estudo</button>
+                <button data-aba="tutor"><span class="ico" data-icone="tutor"></span>Tutor AI</button>
+                <button data-aba="assistente"><span class="ico" data-icone="assistente"></span>Assistente do projeto</button>
+                <button data-aba="progresso"><span class="ico" data-icone="progresso"></span>Progresso</button>
+                <button data-aba="historico"><span class="ico" data-icone="historico"></span>Histórico</button>
+                <button data-aba="turmas"><span class="ico" data-icone="turmas"></span><span id="rotuloTurmas">Minhas turmas</span></button>
+            </div>
+
+            <div class="rodape-menu">
+                <div class="usuario">
+                    <div id="avatarUsuario" class="avatar"></div>
+                    <div>
+                        <div id="nomeUsuario" class="nome"></div>
+                        <div id="papelUsuario" class="papel"></div>
+                    </div>
+                </div>
+                <button id="botaoSair"><span class="ico" data-icone="sair"></span>Sair</button>
+            </div>
+        </nav>
+
+        <main>
+            <!-- aviso fixo: aparece em todas as abas -->
+            <div class="aviso-ia" role="note">
+                <strong>Conteúdo gerado por IA.</strong> Os resultados podem conter imprecisões: confira sempre no seu material.
+                Não envie dados pessoais ou sensíveis (CPF, cartão, saúde, senhas).
+            </div>
+
+            <!-- chave de API: o testador cola aqui. Ela fica só neste campo (memória da página) -->
+            <div class="card barra-chave">
+                <div class="linha">
+                    <div class="campo-chave">
+                        <label for="campoChave">Chave de API do Gemini</label>
+                        <input id="campoChave" type="password" autocomplete="off" spellcheck="false" placeholder="Cole sua chave (ela não é salva)">
+                    </div>
+                    <div class="campo-modelo">
+                        <label for="campoModelo">Modelo</label>
+                        <input id="campoModelo" type="text" autocomplete="off" spellcheck="false" value="gemini-flash-latest">
+                    </div>
+                </div>
+                <p class="vazio" style="margin:0">A chave fica só nesta página: não vai para o código, para o armazenamento do navegador, nem para o histórico exportado. Ao sair ou recarregar, ela some.</p>
+                <div id="statusServicos" class="servicos" aria-label="Estado dos serviços de IA">
+                    <span class="svc" data-svc="texto" data-estado="parado"><b>Texto (LLM)</b> <em>ainda não usado</em></span>
+                    <span class="svc" data-svc="visao" data-estado="parado"><b>Visão (foto)</b> <em>ainda não usado</em></span>
+                    <span class="svc" data-svc="audio" data-estado="parado"><b>Áudio (aula)</b> <em>ainda não usado</em></span>
+                </div>
+            </div>
+
+            <div id="mensagemApp" class="oculto" role="alert"></div>
+            <p id="statusApp" class="vazio oculto">Processando...</p>
+
+            <!-- ---------- INÍCIO ---------- -->
+            <section id="aba-inicio" class="oculto">
+                <div class="cabecalho">
+                    <h1>Início</h1>
+                    <p class="sub">Seu painel de estudo.</p>
+                </div>
+
+                <div class="banner">
+                    <div>
+                        <h2 id="tituloBanner"></h2>
+                        <p id="textoBanner"></p>
+                    </div>
+                    <button id="botaoContinuar" class="btn">Continuar</button>
+                </div>
+
+                <div class="grade4">
+                    <div class="numero"><strong id="numMateriais"></strong><span>materiais enviados</span></div>
+                    <div class="numero"><strong id="numAprovados"></strong><span>itens aprovados</span></div>
+                    <div class="numero"><strong id="numRespostas"></strong><span>respostas em quizzes</span></div>
+                    <div class="numero"><strong id="numAcerto"></strong><span>acerto geral</span></div>
+                </div>
+
+                <div class="card">
+                    <h2>Os 3 serviços de IA do StudyMate</h2>
+                    <div class="grade3">
+                        <div class="mini"><span class="ico" data-icone="foto"></span><h3>Visão: foto de caderno</h3><p>A IA lê a imagem e devolve o texto. Você revisa e corrige antes de ele entrar no material.</p></div>
+                        <div class="mini"><span class="ico" data-icone="audio"></span><h3>Áudio: aula gravada</h3><p>A IA transcreve o áudio. Você ouve, revisa e corrige antes de usar.</p></div>
+                        <div class="mini"><span class="ico" data-icone="arquivo"></span><h3>Texto: resumos, quizzes e tutor</h3><p>A IA gera resumos, flashcards, quizzes e respostas só com o que está nos seus materiais.</p></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ---------- MATERIAIS ---------- -->
+            <section id="aba-materiais" class="oculto">
+                <div class="cabecalho">
+                    <h1>Materiais</h1>
+                    <p class="sub">Envie fotos, áudios, PDFs e textos. Fotos e áudios viram texto por IA e passam pela sua revisão.</p>
+                </div>
+
+                <div class="grade3">
+                    <div class="mini"><span class="ico" data-icone="foto"></span><h3>Foto de caderno</h3><p>Serviço de visão: extrai o texto. Os metadados da foto (EXIF) são removidos antes do envio.</p></div>
+                    <div class="mini"><span class="ico" data-icone="audio"></span><h3>Aula gravada</h3><p>Serviço de áudio: transcreve. Em trechos de silêncio a IA pode inventar frases, então confira ouvindo.</p></div>
+                    <div class="mini"><span class="ico" data-icone="arquivo"></span><h3>PDF ou texto</h3><p>O conteúdo é usado pelo serviço de texto para resumos, quizzes e respostas.</p></div>
+                </div>
+
+                <div class="campo-materia">
+                    <label for="campoMateria">Matéria (opcional)</label>
+                    <input id="campoMateria" type="text" placeholder="Ex.: Matemática">
+                </div>
+
+                <label class="check">
+                    <input id="consentimento" type="checkbox">
+                    <span>Confirmo que posso usar este material e que a foto ou o áudio não expõem dados de terceiros (colegas, professores) sem autorização.</span>
+                </label>
+
+                <!-- área de upload: clique ou arraste o arquivo -->
+                <div id="zonaUpload" class="zona" tabindex="0" role="button">
+                    <strong>Arraste arquivos ou clique para escolher</strong>
+                    <em>Imagens (até 10 MB), áudios MP3/WAV (até 10 MB), PDFs e textos (até 3 MB)</em>
+                    <input id="arquivo" type="file" class="oculto" accept=".txt,.md,.pdf,image/*,audio/*">
+                </div>
+
+                <!-- REVISÃO HUMANA: o texto extraído por IA só entra no material depois que o aluno confere -->
+                <div id="painelRevisao" class="card revisao oculto" role="region" aria-label="Revisão do texto antes de adicionar">
+                    <h2>Revise antes de adicionar ao material</h2>
+                    <p id="revisaoOrigem" class="vazio"></p>
+                    <div id="revisaoAudio"></div>
+                    <p><span id="revisaoSelo" class="chip ia">Gerado por IA, pode conter erros</span></p>
+                    <label for="revisaoTexto">Texto (você pode corrigir)</label>
+                    <textarea id="revisaoTexto" rows="8"></textarea>
+                    <div id="revisaoAlertas" class="aviso oculto" role="alert"></div>
+                    <label id="boxManter" class="check oculto">
+                        <input id="manterSensiveis" type="checkbox">
+                        <span>Mantenho os dados sensíveis e tenho autorização para usá-los.</span>
+                    </label>
+                    <div class="linha">
+                        <button id="botaoMascarar" class="btn sec oculto">Mascarar dados sensíveis</button>
+                        <button id="botaoConfirmarRevisao" class="btn">Adicionar ao material</button>
+                        <button id="botaoDescartarRevisao" class="btn sec">Descartar</button>
+                    </div>
+                </div>
+
+                <div id="listaMateriais"></div>
+            </section>
+
+            <!-- ---------- MEU ESTUDO ---------- -->
+            <section id="aba-estudo" class="oculto">
+                <div class="cabecalho">
+                    <h1>Meu estudo</h1>
+                    <p class="sub">Tudo que a IA gera é rascunho até você aprovar, editar ou contestar.</p>
+                </div>
+
+                <div class="segmentos">
+                    <button data-tipo="resumo">Resumos</button>
+                    <button data-tipo="flashcards">Flashcards</button>
+                    <button data-tipo="quiz">Quizzes</button>
+                </div>
+
+                <div id="areaGerar" class="linha oculto" style="margin:16px 0">
+                    <button id="botaoGerar" class="btn">Gerar resumo</button>
+                </div>
+                <p id="avisoSemMaterial" class="vazio oculto">Envie um material na aba Materiais para gerar conteúdo.</p>
+                <p id="avisoSemItens" class="vazio oculto"></p>
+
+                <div id="listaItens"></div>
+            </section>
+
+            <!-- ---------- TUTOR AI ---------- -->
+            <section id="aba-tutor" class="oculto">
+                <div class="cabecalho">
+                    <h1>Tutor AI</h1>
+                    <p class="sub">Pergunte sobre seus materiais e veja os trechos consultados. O tutor também sabe o que você aprovou, errou e contestou.</p>
+                </div>
+
+                <div class="tutor">
+                    <div>
+                        <div id="chat" class="chat"></div>
+                        <div class="linha enviar">
+                            <input id="campoTutor" placeholder="Pergunte algo sobre seus materiais" aria-label="Pergunta ao tutor">
+                            <button id="botaoTutor" class="btn">Enviar</button>
+                        </div>
+                        <p class="vazio" style="margin-top:8px">Não escreva dados pessoais ou sensíveis aqui. O tutor só ajuda com o seu estudo.</p>
+                        <button id="botaoApagarHistorico" class="btn link oculto">Apagar histórico</button>
+                    </div>
+
+                    <aside class="card trechos">
+                        <h3>Trechos consultados</h3>
+                        <div id="trechos"></div>
+                    </aside>
+                </div>
+            </section>
+
+            <!-- ---------- ASSISTENTE DO PROJETO (a tela da Sprint 2) ---------- -->
+            <section id="aba-assistente" class="oculto">
+                <div class="cabecalho">
+                    <h1>Assistente do projeto</h1>
+                    <p class="sub">Tire dúvidas sobre o StudyMate AI e veja as métricas de cada resposta.</p>
+                </div>
+
+                <div class="card">
+                    <label for="campoPergunta">Sua dúvida</label>
+                    <textarea id="campoPergunta" placeholder="Ex.: Quem é o público-alvo? ..."></textarea>
+                    <button id="botaoEnviar" class="btn">Enviar pergunta</button>
+                </div>
+
+                <div id="areaResposta" class="card oculto">
+                    <h2>Resposta <span class="chip ia">Gerado por IA</span></h2>
+                    <div id="textoResposta" class="resposta"></div>
+                </div>
+
+                <div id="areaPainel" class="card oculto">
+                    <h2>Painel de métricas</h2>
+
+                    <p><b>Quantidade de tokens</b></p>
+                    <table>
+                        <tr>
+                            <th></th>
+                            <th>Estimado</th>
+                            <th>Real (API)</th>
+                            <th>Erro</th>
+                        </tr>
+                        <tr>
+                            <td>Entrada</td>
+                            <td id="tokEstEntrada"></td>
+                            <td id="tokRealEntrada"></td>
+                            <td id="tokErroEntrada"></td>
+                        </tr>
+                        <tr>
+                            <td>Saída</td>
+                            <td id="tokEstSaida"></td>
+                            <td id="tokRealSaida"></td>
+                            <td id="tokErroSaida"></td>
+                        </tr>
+                    </table>
+
+                    <p><b>Quantidade de palavras:</b>
+                        pergunta <span id="palavrasPergunta"></span> |
+                        resposta <span id="palavrasResposta"></span>
+                    </p>
+
+                    <p><b>Quantidade de frases na resposta:</b> <span id="numFrases"></span></p>
+
+                    <p><b>Termos-chave na resposta:</b> <span id="qtdTermos"></span></p>
+                    <p id="listaTermos"></p>
+
+                    <p><b>Caracteres na resposta:</b>
+                        com espaços <span id="caracComEspacos"></span> |
+                        sem espaços <span id="caracSemEspacos"></span>
+                    </p>
+
+                    <p><b>Médias da resposta:</b>
+                        <span id="mediaPalavrasFrase"></span> palavras por frase |
+                        <span id="mediaCaracPalavra"></span> caracteres por palavra
+                    </p>
+                </div>
+
+                <div class="card">
+                    <h2>Histórico do assistente</h2>
+                    <div id="listaHistorico"><span class="vazio">Nenhuma pergunta ainda.</span></div>
+                </div>
+            </section>
+
+            <!-- ---------- PROGRESSO ---------- -->
+            <section id="aba-progresso" class="oculto">
+                <div class="cabecalho">
+                    <h1>Progresso</h1>
+                    <p class="sub">Calculado só pelos seus acertos nos quizzes.</p>
+                </div>
+
+                <div class="nota">Os indicadores vêm só dos seus acertos, calculados pelo código (não pela IA), e não são um diagnóstico. Com poucas respostas, não dá para concluir nada. Respostas de itens que você contestou não entram na conta.</div>
+                <p id="avisoSemRespostas" class="vazio oculto">Responda quizzes na aba Meu estudo para ver seu progresso.</p>
+
+                <div class="card">
+                    <h3>Pontos fortes</h3>
+                    <div id="listaFortes"></div>
+                    <h3 style="margin-top:16px">Dificuldades e revisão sugerida</h3>
+                    <div id="listaFracos"></div>
+                </div>
+
+                <div id="cardPorMateria" class="card oculto">
+                    <h3>Por matéria</h3>
+                    <div id="barrasProgresso"></div>
+                </div>
+            </section>
+
+            <!-- ---------- HISTÓRICO DA SESSÃO ---------- -->
+            <section id="aba-historico" class="oculto">
+                <div class="cabecalho">
+                    <h1>Histórico da sessão</h1>
+                    <p class="sub">O que cada serviço de IA fez nesta sessão. Fica só na memória da página e some ao recarregar ou sair.</p>
+                </div>
+
+                <div class="card">
+                    <div id="listaHistoricoSessao"></div>
+                </div>
+
+                <div class="linha">
+                    <button id="botaoExportar" class="btn sec">Exportar histórico (JSON)</button>
+                    <button id="botaoLimparHistorico" class="btn sec">Limpar histórico da sessão</button>
+                    <button id="botaoApagarDados" class="btn sec">Apagar meus materiais e dados</button>
+                </div>
+                <p class="vazio" style="margin-top:10px">A exportação não inclui a chave de API nem o texto dos seus materiais.</p>
+            </section>
+
+            <!-- ---------- TURMAS ---------- -->
+            <section id="aba-turmas" class="oculto">
+                <div class="cabecalho">
+                    <h1 id="tituloTurmas"></h1>
+                    <p id="subTurmas" class="sub"></p>
+                </div>
+
+                <!-- formulário do professor -->
+                <div id="formProfessor" class="card oculto">
+                    <label for="campoTurmaNome">Nome da turma</label>
+                    <input id="campoTurmaNome" type="text" placeholder="Ex.: Programação 2026">
+                    <button id="botaoCriarTurma" class="btn">Criar turma</button>
+                </div>
+
+                <!-- formulário do aluno -->
+                <div id="formAluno" class="card oculto">
+                    <label for="campoCodigo">Código de convite</label>
+                    <input id="campoCodigo" type="text" placeholder="Ex.: A1B2C3">
+                    <button id="botaoEntrarTurma" class="btn">Entrar na turma</button>
+                    <p class="vazio">Ao entrar, o professor passa a ver seus resultados em quizzes. As conversas com o tutor não são compartilhadas. (Simulação local: os dados ficam neste navegador.)</p>
+                </div>
+
+                <div id="listaTurmas"></div>
+            </section>
+
+            <footer class="rodape-aviso">
+                O StudyMate é uma ferramenta de estudo. Não substitui professor, avaliação oficial nem orientação médica ou jurídica.
+                Se você estiver passando por um momento difícil, o CVV atende 24 h pelo 188 (ligação gratuita).
+            </footer>
+        </main>
+    </div>
+
+    <!-- linka o js -->
+    <script src="script.js"></script>
+</body>
+</html>
