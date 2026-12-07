@@ -3,7 +3,7 @@
 // O testador cola a chave no campo "Chave de API do Gemini", no topo da tela.
 // Ela é lida direto desse campo a cada chamada: só existe na memória da página,
 // nunca vai para o localStorage, para a URL nem para o histórico exportado.
-const GEMINI_MODELO = "gemini-flash-latest";
+const GEMINI_MODELO = "gemini-3.5-flash-lite"; //o Google não libera mais o 2.5 para chaves novas
 const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models";
 const TEMPO_LIMITE_MS = 60000;      //tempo máximo de espera de uma chamada de texto
 const TEMPO_LIMITE_MIDIA_MS = 90000; //foto e áudio demoram mais
@@ -388,7 +388,8 @@ async function chamarGemini(chave, modelo, corpo, tempoMs) {
   }
 }
 
-async function descobrirModelo(chave) {
+//escolhe outro modelo quando o atual deu 404. "evitar" = o modelo que falhou; "sugerido" = o que o Google indicou na mensagem de erro
+async function descobrirModelo(chave, evitar, sugerido) {
   let resposta;
   try {
     resposta = await fetch(GEMINI_URL + "?pageSize=200", { headers: { "x-goog-api-key": chave } });
@@ -399,9 +400,16 @@ async function descobrirModelo(chave) {
   const lista = (await resposta.json()).models || [];
   const nomes = lista
     .filter(m => (m.supportedGenerationMethods || []).includes("generateContent"))
-    .map(m => m.name.replace("models/", ""));
+    .map(m => m.name.replace("models/", ""))
+    .filter(n => n !== evitar); //a lista pode trazer modelos que já não aceitam chaves novas: nunca repete o que falhou
+  //1) o modelo que o próprio Google sugeriu no erro
+  if (sugerido && nomes.includes(sugerido)) return sugerido;
+  //2) modelos conhecidos e rápidos. Só se nenhum existir, usa a busca pelo nome
+  const preferidos = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-2.5-flash"];
+  const conhecido = preferidos.find(n => nomes.includes(n));
+  if (conhecido) return conhecido;
   const flash = nomes
-    .filter(n => /flash/.test(n) && !/lite|image|tts|audio|live|exp|robotics|computer|embedding/.test(n))
+    .filter(n => /^gemini-\d/.test(n) && /flash/.test(n) && !/lite|image|tts|audio|live|exp|robotics|computer|embedding|omni/.test(n))
     .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
   const escolhido = flash.find(n => !/preview/.test(n)) || flash[0] || nomes[0];
   if (!escolhido) throw new Error("Sua chave não tem nenhum modelo do Gemini disponível.");
@@ -428,8 +436,15 @@ async function consultarGemini(partes, opcoes) {
   let modelo = valor("campoModelo") || GEMINI_MODELO;
   let resposta = await chamarGemini(chave, modelo, corpo, opcoes.tempo);
   if (resposta.status === 404) {
-    modelo = await descobrirModelo(chave);
+    //guarda no histórico POR QUE o Google respondeu 404 e para qual modelo o sistema trocou (aba Histórico)
+    let motivo404 = "";
+    try { motivo404 = ((await resposta.clone().json()).error || {}).message || ""; } catch (e) { motivo404 = ""; }
+    const modeloAntigo = modelo;
+    //o Google às vezes diz qual usar: "Please update your code to use models/NOME"
+    const sugestao = (motivo404.match(/use models\/([\w.-]+)/i) || [])[1];
+    modelo = await descobrirModelo(chave, modeloAntigo, sugestao);
     document.getElementById("campoModelo").value = modelo;
+    registrar("texto", "Troca automática de modelo", "aviso", modeloAntigo + " deu 404 (" + motivo404 + "); trocado para " + modelo);
     resposta = await chamarGemini(chave, modelo, corpo, opcoes.tempo);
   }
   if (resposta.status === 429 || resposta.status >= 500) {
@@ -1847,6 +1862,7 @@ document.getElementById("botaoApagarDados").onclick = apagarMeusDados;
 document.getElementById("botaoCriarTurma").onclick = () => executar(criarTurma, "Turma criada com sucesso!");
 document.getElementById("botaoEntrarTurma").onclick = () => executar(entrarNaTurma, "Você entrou na turma!");
 
-//começa a tela
+//começa a tela. O campo "Modelo" nasce com o modelo definido lá em cima (GEMINI_MODELO), para os dois nunca divergirem
+document.getElementById("campoModelo").value = GEMINI_MODELO;
 preencherIcones();
 atualizarTela();
