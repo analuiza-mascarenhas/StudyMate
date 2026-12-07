@@ -220,6 +220,16 @@ async function criptografar(texto) {
   return [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2, "0")).join("");
 }
 
+//conta de demonstração para testar sem dados pessoais (também serve para a professora).
+//é criada neste navegador no primeiro acesso, se ainda não existir. A senha é pública: é só uma simulação local
+const CONTA_DEMO = { nome: "Admin (demonstração)", email: "admin@studymate.demo", senha: "studymate123", perfil: "professor" };
+
+async function criarContaDemo() {
+  if (banco.usuarios.some(u => u.email === CONTA_DEMO.email)) return;
+  banco.usuarios.push({ id: novoId(), nome: CONTA_DEMO.nome, email: CONTA_DEMO.email, perfil: CONTA_DEMO.perfil, senha: await criptografar(CONTA_DEMO.senha) });
+  salvar();
+}
+
 // ===================== USO ÉTICO: ESCOPO, RECUSA E DADOS SENSÍVEIS =====================
 
 //1) recusa local de uso indevido: acontece ANTES de chamar a IA (nada é enviado)
@@ -1864,5 +1874,6 @@ document.getElementById("botaoEntrarTurma").onclick = () => executar(entrarNaTur
 
 //começa a tela. O campo "Modelo" nasce com o modelo definido lá em cima (GEMINI_MODELO), para os dois nunca divergirem
 document.getElementById("campoModelo").value = GEMINI_MODELO;
+criarContaDemo().catch(() => {}); //se não der para criar (navegador muito antigo), o resto do sistema funciona igual
 preencherIcones();
 atualizarTela();

@@ -7,7 +7,7 @@ Assistente de estudos que transforma o material do próprio aluno (texto, PDF, f
 ## Como rodar
 
 1. Abra o arquivo `index.html` no navegador (Chrome ou Edge). Não precisa instalar nada nem ter servidor.
-2. Crie uma conta de demonstração (os dados ficam só neste navegador) e entre.
+2. Entre com a conta de demonstração pronta, que tem perfil de professor e acessa todas as abas: e-mail `admin@studymate.demo` e senha `studymate123`. Se preferir, crie a sua conta. Os dados ficam só neste navegador.
 3. Cole a **chave de API do Gemini** no campo "Chave de API do Gemini", no topo da tela.
    - Para testar, gere uma chave gratuita em <https://aistudio.google.com/apikey>.
    - O modelo padrão é o `gemini-3.5-flash-lite`. Se ele estiver lotado (erro 503) ou indisponível (erro 404), troque o nome no campo "Modelo". No 404, o sistema tenta trocar sozinho e registra a troca na aba Histórico.
