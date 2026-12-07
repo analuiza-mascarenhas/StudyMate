@@ -10,7 +10,7 @@ Assistente de estudos que transforma o material do próprio aluno (texto, PDF, f
 2. Crie uma conta de demonstração (os dados ficam só neste navegador) e entre.
 3. Cole a **chave de API do Gemini** no campo "Chave de API do Gemini", no topo da tela.
    - Para testar, gere uma chave gratuita em <https://aistudio.google.com/apikey>.
-   - Se um modelo estiver lotado (erro 503), troque o nome no campo "Modelo".
+   - O modelo padrão é o `gemini-3.5-flash-lite`. Se ele estiver lotado (erro 503) ou indisponível (erro 404), troque o nome no campo "Modelo". No 404, o sistema tenta trocar sozinho e registra a troca na aba Histórico.
 4. Em **Materiais**, marque a confirmação de uso e envie um texto, PDF, foto ou áudio.
 
 > **A chave não está no código.** Ela é digitada no campo da tela, lida só no momento de cada chamada, vai no cabeçalho `x-goog-api-key` (nunca na URL) e não é salva no navegador nem no histórico exportado. Ao sair da conta ou recarregar a página, ela some.
@@ -78,24 +78,23 @@ Foi usado o **Claude (Anthropic)** como apoio de programação e revisão. As AP
 | Controle do aluno | `cartaoItem`, `salvarEdicao`, `contestar`, `reportarItem` | Acrescentou editar (com original preservado), reportar erro e descartar. Os itens gerados passaram a ser rascunho até a aprovação |
 | Tutor com fontes | `perguntarAoTutor`, `verificarFonte`, `resumoDoEstudo` | Criou a conferência do trecho citado e o resumo do que o aluno errou ou contestou, para o tutor usar |
 | Segurança da página | `index.html` (CSP), `partesDosMateriais`, `SISTEMA` | Restringiu as conexões ao Gemini, passou a tratar o texto dos materiais como dado e trocou os `onclick` por `data-acao` |
+| Modelo e correções da auditoria | `descobrirModelo`, `consultarGemini`, `adicionarMaterial`, `neutralizarTags` | Trocou o modelo padrão para `gemini-3.5-flash-lite`, fez a troca automática seguir a sugestão do Google no erro 404, corrigiu o material que ficava na lista quando o armazenamento enchia e impediu que o texto de um material fechasse a tag `<material>` |
 | Testes e documentação | pasta de testes (não incluída no ZIP) e este README | Escreveu 105 testes automáticos com a API simulada e redigiu a documentação |
 
 ### O que veio da dupla, sem apoio da IA
 O código das Sprints 1 a 3 (login local, telas, materiais, estudo, tutor, progresso, turmas), as métricas do Assistente do projeto (Sprint 2) e a definição do produto no IS Canvas. A IA revisou esse código e ajustou o que a atividade pedia, mantendo a estrutura e o estilo da dupla.
 
 ### O que a dupla validou e ajustou
-> **A DUPLA PRECISA PREENCHER ANTES DE ENTREGAR.** As linhas abaixo são só candidatas: mantenham apenas as que vocês realmente fizeram, reescrevam com as suas palavras e apaguem este aviso. Até agora, os testes automáticos rodaram só com a API do Gemini simulada.
-
-- _(Confirmar)_ Testar o sistema no navegador com uma chave real do Gemini: texto, foto e áudio, do envio até a saída.
-- _(Confirmar)_ Conferir cada tela e as mensagens de erro (chave vazia, chave inválida, modelo lotado).
-- _(Confirmar)_ Ler o código gerado e entender o que cada função faz.
-- _(Confirmar)_ Revogar a chave antiga que estava no código e usar uma chave nova de teste.
-- _(Confirmar)_ Ajustar textos, avisos e mensagens para o público do projeto.
-- _(Confirmar)_ Decidir manter o login e as turmas como simulação local (isso já está escrito nas limitações).
-- _(Acrescentar o que mais fizeram: correções, mudanças de texto, decisões.)_
+- Testamos o sistema no navegador com uma chave real do Gemini (a chave de teste do `chaves-teste.txt`) e o modelo `gemini-3.5-flash-lite`: o sistema rodou e a geração de resumos funcionou.
+- No teste real, encontramos erros que os testes simulados não mostravam: tempo esgotado, limite de uso (429) e modelo indisponível (404), porque o Google não libera mais o `gemini-2.5-flash-lite` para chaves novas. Conferimos que cada erro apareceu na tela com a mensagem do serviço de texto.
+- Com essa informação, decidimos usar o `gemini-3.5-flash-lite` como modelo padrão e pedimos à IA que a troca automática de modelo seguisse a sugestão do Google e registrasse a troca no histórico.
+- Lemos o código gerado e entendemos o que cada função faz.
+- Revogamos a chave antiga que estava no código e usamos uma chave nova de teste.
+- Ajustamos textos, avisos e mensagens para o público do projeto.
+- Decidimos manter o login e as turmas como simulação local (isso está escrito nas limitações).
 
 ### Limites do que a IA entregou
-Os testes automáticos usaram uma API simulada. Só o teste da dupla com a chave real mostra o comportamento do Gemini de verdade. A IA também pode ter deixado erros, por isso o código foi lido e testado pela dupla antes da entrega.
+Os testes automáticos usaram uma API simulada e não mostraram o problema do modelo indisponível, que só apareceu no teste da dupla com a chave real. A IA também pode ter deixado erros, por isso o código foi lido e testado pela dupla antes da entrega.
 
 ## Arquivos
 
